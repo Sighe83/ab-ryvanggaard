@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AB Ryvanggaard – Bestyrelseseditor</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;background:#f5f5f0;min-height:100vh}
+.pin-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(135deg,#2c3e50 0%,#34495e 100%)}
+.pin-card{background:#fff;padding:48px 40px;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.3);text-align:center;max-width:400px;width:90%}
+.pin-card h1{color:#2c3e50;font-size:22px;margin-bottom:6px}
+.pin-card .subtitle{color:#7f8c8d;font-size:14px;margin-bottom:32px}
+.pin-inputs{display:flex;gap:8px;justify-content:center;margin-bottom:24px}
+.pin-inputs input{width:44px;height:52px;font-size:22px;text-align:center;border:2px solid #ddd;border-radius:8px;outline:none;transition:border-color .2s}
+.pin-inputs input:focus{border-color:#2c3e50}
+.pin-inputs input.error{border-color:#e74c3c;background:#fdf0ef}
+.pin-btn{width:100%;padding:14px;background:#2c3e50;color:#fff;border:none;border-radius:8px;font-size:16px;font-weight:600;cursor:pointer;transition:background .2s}
+.pin-btn:hover{background:#34495e}
+.pin-btn:disabled{background:#bdc3c7;cursor:not-allowed}
+.pin-error{color:#e74c3c;font-size:13px;margin-top:12px;min-height:20px}
+.toolbar{position:sticky;top:0;z-index:100;background:#2c3e50;color:#fff;padding:12px 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.toolbar h2{flex:1;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toolbar-btn{padding:8px 16px;border:none;border-radius:4px;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;white-space:nowrap}
+.toolbar-btn.primary{background:#27ae60;color:#fff}
+.toolbar-btn.primary:hover{background:#219a52}
+.toolbar-btn.secondary{background:rgba(255,255,255,.15);color:#fff}
+.toolbar-btn.secondary:hover{background:rgba(255,255,255,.25)}
+.editor-wrap{display:none}
+.editor-content{max-width:680px;margin:20px auto;padding:0 16px}
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.active{display:flex}
+.modal{background:#fff;border-radius:12px;padding:32px;max-width:520px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:90vh;overflow-y:auto}
+.modal h2{color:#2c3e50;margin-bottom:20px;font-size:20px}
+.modal label{display:block;font-weight:600;color:#2c3e50;margin-bottom:6px;font-size:14px}
+.modal input,.modal textarea{width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:6px;font-family:inherit;font-size:14px;margin-bottom:16px}
+.recipients-area{background:#f8f9fa;border-radius:6px;padding:10px;margin-bottom:16px;min-height:44px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.recipient-tag{display:inline-flex;align-items:center;background:#2c3e50;color:#fff;padding:4px 10px;border-radius:16px;font-size:13px;gap:6px}
+.recipient-tag .remove{cursor:pointer;font-weight:700;opacity:.7;transition:opacity .2s}
+.recipient-tag .remove:hover{opacity:1}
+.recipient-input{border:none!important;background:transparent!important;flex:1;min-width:180px;padding:4px!important;margin:0!important;outline:none}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+.modal-actions button{padding:10px 24px;border:none;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s}
+.modal-actions .cancel{background:#ecf0f1;color:#2c3e50}
+.modal-actions .cancel:hover{background:#ddd}
+.modal-actions .send{background:#27ae60;color:#fff}
+.modal-actions .send:hover{background:#219a52}
+.modal-actions .send:disabled{background:#bdc3c7;cursor:not-allowed}
+.status-bar{position:fixed;bottom:0;left:0;right:0;background:#2c3e50;color:#fff;padding:8px 20px;font-size:13px;display:none;text-align:center;z-index:100}
+.status-bar.success{background:#27ae60;display:block}
+.status-bar.error{background:#e74c3c;display:block}
+.status-bar.info{background:#2980b9;display:block}
+@media print{.toolbar,.modal-overlay,.status-bar,.pin-screen{display:none!important}.editor-wrap{display:block!important}.editor-content{margin:0;padding:0;max-width:100%}}
+@media(max-width:600px){.toolbar{padding:10px 12px}.toolbar h2{font-size:14px}.pin-card{padding:32px 24px}.pin-inputs input{width:38px;height:46px;font-size:20px}}
+</style>
+</head>
+<body>
+<div class="pin-screen" id="pinScreen">
+  <div class="pin-card">
+    <h1>A/B Ryvanggaard</h1>
+    <p class="subtitle">Bestyrelsesmøde Editor</p>
+    <div class="pin-inputs" id="pinInputs">
+      <input type="text" inputmode="numeric" maxlength="1" autocomplete="off" autofocus>
+      <input type="text" inputmode="numeric" maxlength="1" autocomplete="off">
+      <input type="text" inputmode="numeric" maxlength="1" autocomplete="off">
+      <input type="text" inputmode="numeric" maxlength="1" autocomplete="off">
+      <input type="text" inputmode="numeric" maxlength="1" autocomplete="off">
+      <input type="text" inputmode="numeric" maxlength="1" autocomplete="off">
+    </div>
+    <button class="pin-btn" id="pinBtn" onclick="verifyPIN()">Verificér</button>
+    <div class="pin-error" id="pinError"></div>
+  </div>
+</div>
+<div class="editor-wrap" id="editorWrap">
+  <div class="toolbar">
+    <h2 id="toolbarTitle">Bestyrelsesmøde Editor</h2>
+    <button class="toolbar-btn secondary" onclick="window.print()">🖨 Print</button>
+    <button class="toolbar-btn secondary" onclick="copyToClipboard()">📋 Kopiér</button>
+    <button class="toolbar-btn secondary" onclick="saveContent()">💾 Gem</button>
+    <button class="toolbar-btn primary" onclick="openSendDialog()">✉ Send mail</button>
+  </div>
+  <div class="editor-content" id="editorContent"></div>
+</div>
+<div class="modal-overlay" id="sendModal">
+  <div class="modal">
+    <h2>Send bestyrelsesmail</h2>
+    <label>Modtagere:</label>
+    <div class="recipients-area" id="recipientsArea" onclick="document.getElementById('recipientInput').focus()">
+      <input class="recipient-input" id="recipientInput" type="email" placeholder="Tilføj email og tryk Enter">
+    </div>
+    <label>Emne:</label>
+    <input type="text" id="emailSubject" value="">
+    <div class="modal-actions">
+      <button class="cancel" onclick="closeSendDialog()">Annullér</button>
+      <button class="send" id="sendBtn" onclick="sendEmail()">Send nu</button>
+    </div>
+  </div>
+</div>
+<div class="status-bar" id="statusBar"></div>
+<script>
+var BASE_URL='https://zmndajpmdwlettkrbogg.supabase.co/functions/v1';
+var SEND_URL=BASE_URL+'/send-email';
+var GET_URL=BASE_URL+'/get-content';
+var SAVE_URL=BASE_URL+'/save-content';
+var DEFAULT_RECIPIENTS=[];
+var accessToken=null,currentPIN=null,emailData=null,recipients=[];
+(function init(){var p=new URLSearchParams(window.location.search);accessToken=p.get('token');if(!accessToken){showPinError('Intet token i URL. Brug linket fra din notifikations-email.');document.getElementById('pinBtn').disabled=true}setupPinInputs()})();
+function setupPinInputs(){var inputs=document.querySelectorAll('#pinInputs input');inputs.forEach(function(input,i){input.addEventListener('input',function(){input.value=input.value.replace(/\D/g,'');if(input.value&&i<inputs.length-1)inputs[i+1].focus();if(i===inputs.length-1&&input.value)verifyPIN()});input.addEventListener('keydown',function(e){if(e.key==='Backspace'&&!input.value&&i>0){inputs[i-1].focus();inputs[i-1].value=''}if(e.key==='Enter')verifyPIN()});input.addEventListener('paste',function(e){e.preventDefault();var paste=(e.clipboardData||window.clipboardData).getData('text').replace(/\D/g,'');paste.split('').slice(0,6).forEach(function(ch,j){if(inputs[i+j])inputs[i+j].value=ch});if(paste.length>=6)verifyPIN()})})}
+function getPIN(){return Array.from(document.querySelectorAll('#pinInputs input')).map(function(i){return i.value}).join('')}
+function verifyPIN(){var pin=getPIN();if(pin.length!==6){showPinError('Indtast alle 6 cifre');return}document.getElementById('pinBtn').disabled=true;document.getElementById('pinBtn').textContent='Verificerer...';clearPinError();fetch(GET_URL+'?token='+accessToken+'&pin='+pin).then(function(res){return res.json().then(function(data){if(!res.ok){showPinError(data.error||'Verifikation fejlede');resetPinInputs();return}currentPIN=pin;emailData=data;showEditor(data)})}).catch(function(){showPinError('Netv\u00e6rksfejl \u2014 pr\u00f8v igen')}).finally(function(){document.getElementById('pinBtn').disabled=false;document.getElementById('pinBtn').textContent='Verific\u00e9r'})}
+function showPinError(msg){document.getElementById('pinError').textContent=msg}
+function clearPinError(){document.getElementById('pinError').textContent=''}
+function resetPinInputs(){document.querySelectorAll('#pinInputs input').forEach(function(i){i.value='';i.classList.remove('error')});document.querySelectorAll('#pinInputs input')[0].focus()}
+function showEditor(data){document.getElementById('pinScreen').style.display='none';document.getElementById('editorWrap').style.display='block';var typeLabel=data.type==='optaktsmail'?'Optaktsmail':'Dagsorden';document.getElementById('toolbarTitle').textContent=typeLabel+' \u2014 '+data.meeting_date;document.getElementById('editorContent').innerHTML=data.html_content;document.getElementById('emailSubject').value=data.type==='optaktsmail'?'Bestyrelsesm\u00f8de \u2013 A/B Ryvanggaard \u2013 '+data.meeting_date:'Dagsorden \u2013 Bestyrelsesm\u00f8de \u2013 A/B Ryvanggaard \u2013 '+data.meeting_date;recipients=[].concat(data.recipients||DEFAULT_RECIPIENTS);renderRecipients()}
+function copyToClipboard(){var content=document.getElementById('editorContent');var range=document.createRange();range.selectNodeContents(content);var sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);try{document.execCommand('copy');showStatus('Kopieret til udklipsholder','success')}catch(e){showStatus('Kopiering fejlede','error')}sel.removeAllRanges()}
+function saveContent(){showStatus('Gemmer...','info');var html=document.getElementById('editorContent').innerHTML;fetch(SAVE_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:accessToken,pin:currentPIN,html_content:html})}).then(function(res){if(!res.ok)throw new Error('Fejl ved gem');showStatus('Gemt!','success')}).catch(function(e){showStatus('Gem fejlede: '+e.message,'error')})}
+function openSendDialog(){document.getElementById('sendModal').classList.add('active')}
+function closeSendDialog(){document.getElementById('sendModal').classList.remove('active')}
+function renderRecipients(){var area=document.getElementById('recipientsArea');var input=document.getElementById('recipientInput');area.querySelectorAll('.recipient-tag').forEach(function(t){t.remove()});recipients.forEach(function(email,i){var tag=document.createElement('span');tag.className='recipient-tag';tag.innerHTML=email+' <span class="remove" onclick="removeRecipient('+i+')">\u00d7</span>';area.insertBefore(tag,input)})}
+function removeRecipient(i){recipients.splice(i,1);renderRecipients()}
+document.getElementById('recipientInput').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===','){e.preventDefault();var val=this.value.trim().replace(/,/g,'');if(val&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)&&recipients.indexOf(val)===-1){recipients.push(val);renderRecipients()}this.value=''}if(e.key==='Backspace'&&!this.value&&recipients.length){recipients.pop();renderRecipients()}});
+function sendEmail(){if(!recipients.length){showStatus('Tilf\u00f8j mindst \u00e9n modtager','error');return}var btn=document.getElementById('sendBtn');btn.disabled=true;btn.textContent='Sender...';showStatus('Sender emails...','info');var html=document.getElementById('editorContent').innerHTML;fetch(SAVE_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:accessToken,pin:currentPIN,html_content:html,mark_sent:true})}).then(function(){var subject=document.getElementById('emailSubject').value;return fetch(SEND_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to:recipients,subject:subject,html:html})})}).then(function(res){if(!res.ok)return res.json().then(function(err){throw new Error(err.error||'Afsendelse fejlede')});closeSendDialog();showStatus('Email sendt til '+recipients.length+' modtagere!','success')}).catch(function(e){showStatus('Afsendelse fejlede: '+e.message,'error')}).finally(function(){btn.disabled=false;btn.textContent='Send nu'})}
+function showStatus(msg,type){var bar=document.getElementById('statusBar');bar.textContent=msg;bar.className='status-bar '+type;if(type!=='info')setTimeout(function(){bar.className='status-bar'},4000)}
+document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveContent()}});
+</script>
+</body>
+</html>
